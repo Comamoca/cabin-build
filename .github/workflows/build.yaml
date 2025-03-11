@@ -3,7 +3,7 @@ name: Build
 on:
   push:
     tag:
-      - "v*"
+      - "*"
 
 permissions:
   contents: write
