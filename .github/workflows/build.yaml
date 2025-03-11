@@ -29,7 +29,7 @@ jobs:
       - name: Save artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: cabin-{{ matrix.os }}-${{ matrix.arch }}
+          name: cabin-${{ matrix.os }}-${{ matrix.arch }}
           path: ./result/bin/cabin
 
   release:
