@@ -19,7 +19,7 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Upload cache
-      - uses: cachix/cachix-action@v14
+        uses: cachix/cachix-action@v14
         with:
           name: cabin-build
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
