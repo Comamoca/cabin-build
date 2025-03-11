@@ -5,8 +5,11 @@ on:
     tag:
       - "v*"
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-and-release:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -31,32 +34,9 @@ jobs:
         with:
           name: cabin-${{ matrix.os }}-${{ matrix.arch }}
           path: ./result/bin/cabin
-
-  release:
-      needs: build
-      runs-on: ubuntu-latest
-      steps:
-        - uses: actions/checkout@v4
-        - name: Create release
-          id: create_release
-          uses: elgohr/Github-Release-Action@v5
-          env:
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          with:
-            tag_name: ${{ github.ref_name }}
-            release_name: Release ${{ github.ref_name }}
-            prerelease: false
-  
-        - name: Download artifacts
-          uses: actions/download-artifact@v4
-          with:
-            path: artifacts
-  
-        - name: Upload assets
-          run: |
-            for file in artifacts/*/*; do
-              echo "Uploading $file..."
-              gh release upload ${{ github.ref_name }} "$file"
-            done
-          env:
-            GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: 'artifacts/**'
+          prerelease: true

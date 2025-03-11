@@ -214,7 +214,7 @@
 
           cabin = stdenv.mkDerivation rec {
             pname = "cabin";
-            version = "0.0.1";
+            version = "main";
 
             src = sources.cabin.src;
             # src = ./.;
