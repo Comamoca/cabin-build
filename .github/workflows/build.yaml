@@ -10,7 +10,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ ubuntu-latest, macos-latest ]
+        arch: [ x86_64, arm64 ]
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31 
@@ -30,8 +31,6 @@ jobs:
         with:
           name: cabin-{{ matrix.os }}-${{ matrix.arch }}
           path: ./result/bin/cabin
-
-
 
   release:
       needs: build
