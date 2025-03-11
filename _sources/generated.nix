@@ -3,14 +3,13 @@
 {
   cabin = {
     pname = "cabin";
-    version = "2564dc8a16fb534673289c2d07812a1229a52fc1";
+    version = "0.12.1";
     src = fetchFromGitHub {
       owner = "cabinpkg";
       repo = "cabin";
-      rev = "2564dc8a16fb534673289c2d07812a1229a52fc1";
+      rev = "0.12.1";
       fetchSubmodules = false;
-      sha256 = "sha256-ONHgHAx0RytNNMc6pw2aM+z/RXCs7UwUKLo0jPMBJ20=";
+      sha256 = "sha256-vc0pmamquN4ssN6gQvVpHRpjRsajUV5WPF5wP5sOQs8=";
     };
-    date = "2025-03-08";
   };
 }

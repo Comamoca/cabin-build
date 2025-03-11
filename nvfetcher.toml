@@ -1,3 +1,4 @@
 [cabin]
-src.git = "https://github.com/cabinpkg/cabin"
+src.github = "cabinpkg/cabin"
+src.include_regex = "*"
 fetch.github = "cabinpkg/cabin"
