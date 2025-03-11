@@ -1,0 +1,3 @@
+[cabin]
+src.git = "https://github.com/cabinpkg/cabin"
+fetch.github = "cabinpkg/cabin"

@@ -1,0 +1,23 @@
+{
+    "cabin": {
+        "cargoLocks": null,
+        "date": "2025-03-08",
+        "extract": null,
+        "name": "cabin",
+        "passthru": null,
+        "pinned": false,
+        "src": {
+            "deepClone": false,
+            "fetchSubmodules": false,
+            "leaveDotGit": false,
+            "name": null,
+            "owner": "cabinpkg",
+            "repo": "cabin",
+            "rev": "2564dc8a16fb534673289c2d07812a1229a52fc1",
+            "sha256": "sha256-ONHgHAx0RytNNMc6pw2aM+z/RXCs7UwUKLo0jPMBJ20=",
+            "sparseCheckout": [],
+            "type": "github"
+        },
+        "version": "2564dc8a16fb534673289c2d07812a1229a52fc1"
+    }
+}
