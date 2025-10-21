@@ -3,7 +3,7 @@ name: Build
 on:
   workflow_dispatch:
   push:
-    tag:
+    tags:
       - "*"
 
 concurrency:
@@ -18,8 +18,13 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ ubuntu-latest, macos-latest ]
-        arch: [ x86_64, arm64 ]
+        include:
+          - os: ubuntu-latest
+            arch: x86_64
+          - os: macos-13
+            arch: x86_64
+          - os: macos-latest
+            arch: arm64
     steps:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31 
@@ -48,15 +53,20 @@ jobs:
           name: cabin-build
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
 
+      - name: Prepare release artifact
+        run: |
+          mkdir -p release
+          cp ./result/bin/cabin release/cabin-${{ matrix.os }}-${{ matrix.arch }}
+
       - name: Save artifacts
         uses: actions/upload-artifact@v4
         with:
           name: cabin-${{ matrix.os }}-${{ matrix.arch }}
-          path: ./result/bin/cabin
+          path: release/cabin-${{ matrix.os }}-${{ matrix.arch }}
+
       - name: Release
         uses: softprops/action-gh-release@v2
-        # if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/')
         with:
-          # files: 'cabin-*'
-          files: './result/bin/cabin'
-          # prerelease: true
+          tag_name: ${{ steps.release_tag.outputs.release_tag }}
+          files: release/cabin-${{ matrix.os }}-${{ matrix.arch }}
