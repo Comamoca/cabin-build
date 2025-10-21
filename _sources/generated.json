@@ -13,11 +13,11 @@
             "name": null,
             "owner": "cabinpkg",
             "repo": "cabin",
-            "rev": "0.12.1",
-            "sha256": "sha256-vc0pmamquN4ssN6gQvVpHRpjRsajUV5WPF5wP5sOQs8=",
+            "rev": "0.13.0",
+            "sha256": "sha256-bCbxTVlb9IgiBrOfe2nkkupXMWcuFeNR6hJUjmqC8HA=",
             "sparseCheckout": [],
             "type": "github"
         },
-        "version": "0.12.1"
+        "version": "0.13.0"
     }
 }
