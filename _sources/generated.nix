@@ -8,13 +8,13 @@
 {
   cabin = {
     pname = "cabin";
-    version = "0.17.0";
+    version = "0.18.0";
     src = fetchFromGitHub {
       owner = "cabinpkg";
       repo = "cabin";
-      rev = "0.17.0";
+      rev = "0.18.0";
       fetchSubmodules = false;
-      sha256 = "sha256-YJ5wGtidhwi6o02l+p/+TzWY0s0IxJx5V7ECtptQwsY=";
+      sha256 = "sha256-X/jhfrRYmG3gVOOklm9rXqlrprYdJ9GkYQ2Vu7qQTUI=";
     };
   };
 }
