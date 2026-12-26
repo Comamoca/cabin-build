@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Renovate updates GitHub Actions versions and other dependencies it supports.",
+    "flake.lock is not updated by Renovate: the hosted Renovate app has no nix CLI to run `nix flake update`, so the Update Nix Flakes workflow updates flake.lock instead.",
+    "PRs opened by Renovate are built by the Renovate Test workflow and merged by the Renovate Automerge workflow once every check is green.",
+    "automerge stays disabled here so that merging only happens from the trusted workflow_run context."
+  ],
+  "extends": ["config:recommended"],
+  "automerge": false,
+  "packageRules": [
+    {
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    }
+  ]
+}

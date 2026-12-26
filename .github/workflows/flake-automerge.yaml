@@ -1,0 +1,125 @@
+name: Update Nix Flakes Automerge
+
+# Update Nix Flakes workflow が作った flake.lock 更新 PR を、
+# ビルドが通ったときだけ自動で merge する。
+#
+# Update Nix Flakes は GITHUB_TOKEN で PR を作るため、pull_request
+# イベントが発火せずチェックが走らない。そのため workflow_run で起動し、
+# この workflow の中で (1) read 権限で PR の HEAD を checkout して build、
+# (2) write 権限で merge する。
+#
+# 実行される workflow 定義は default branch から読まれる。また build を
+# 行う job は read 権限しか持たないので、依存のビルドスクリプトから
+# 書き換えトークンを奪われる余地がない。
+on:
+  workflow_run:
+    workflows: ["Update Nix Flakes"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    name: Test
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      found: ${{ steps.pr.outputs.found }}
+      number: ${{ steps.pr.outputs.number }}
+      sha: ${{ steps.pr.outputs.sha }}
+    steps:
+      - name: Resolve pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pr=$(gh pr list --repo "$GH_REPO" --head update-flakes --state open \
+            --json number,headRefOid,author \
+            --jq '[.[] | select(.author.login == "github-actions[bot]" or .author.login == "app/github-actions")] | first // empty')
+          if [ -z "$pr" ]; then
+            echo "::warning::update-flakes ブランチの open な PR が見つからない。スキップする。"
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          number=$(jq -r '.number' <<<"$pr")
+          echo "found=true" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "sha=$(jq -r '.headRefOid' <<<"$pr")" >> "$GITHUB_OUTPUT"
+          echo "PR #$number を処理する"
+
+      - uses: actions/checkout@v7
+        if: steps.pr.outputs.found == 'true'
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v32
+        if: steps.pr.outputs.found == 'true'
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: cachix/cachix-action@v18
+        if: steps.pr.outputs.found == 'true'
+        with:
+          name: cabin-build
+          skipPush: true
+      - name: Build
+        if: steps.pr.outputs.found == 'true'
+        run: nix build
+
+  automerge:
+    needs: test
+    if: needs.test.outputs.found == 'true'
+    runs-on: ubuntu-latest
+    name: Automerge
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ needs.test.outputs.number }}
+      TESTED_SHA: ${{ needs.test.outputs.sha }}
+      GH_PROMPT_DISABLED: "1"
+    steps:
+      - name: Verify pull request
+        id: verify
+        run: |
+          set -euo pipefail
+          pr="$PR"
+          author=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '.user.login')
+          if [ "$author" != "github-actions[bot]" ] && [ "$author" != "app/github-actions" ]; then
+            echo "::warning::PR #$pr の author が github-actions[bot] ではない ($author)。スキップする。"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head_sha=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '.head.sha')
+          if [ "$head_sha" != "$TESTED_SHA" ]; then
+            echo "::warning::PR #$pr の HEAD ($head_sha) がビルド時 ($TESTED_SHA) と異なる。スキップする。"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          state=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '.state')
+          draft=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '.draft')
+          if [ "$state" != "open" ] || [ "$draft" != "false" ]; then
+            echo "::warning::PR #$pr は open な通常 PR ではない (state=$state draft=$draft)。スキップする。"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mergeable=$(gh api "repos/$GH_REPO/pulls/$pr" --jq '.mergeable')
+          if [ "$mergeable" = "false" ]; then
+            echo "::error::PR #$pr は merge conflict がある。"
+            exit 1
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Merge pull request
+        if: steps.verify.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          gh pr merge "$PR" --merge --match-head-commit "$TESTED_SHA"

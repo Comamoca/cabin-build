@@ -1,0 +1,55 @@
+name: Renovate Test
+
+# Renovate が作った PR に対して build を GitHub Check として走らせる。
+# 結果を Renovate Automerge workflow (workflow_run 側) が受け取り、
+# 成功したら merge する。この workflow 自体は merge しない。
+#
+# 権限は read のみ。merge 権限は Renovate Automerge workflow が持つので、
+# 依存のビルドスクリプトから書き換えトークンを奪われても merge はできない。
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  # 同じ PR に新しいコミットが push されたら古い実行はキャンセルする。
+  # キャンセルされた run は conclusion が cancelled になり、Renovate
+  # Automerge 側では merge 対象から弾かれる。
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Renovate が作った PR に限定する。このリポジトリの Renovate は GitHub
+    # App (renovate) として PR を作り、ブランチ名は renovate/ で始まる。
+    # 両方を要求する (どちらか一方だけだと、renovate/ ブランチを人間が使っ
+    # た PR まで自動 merge の対象になりうるため)。
+    #
+    # author の login は API 上では "renovate[bot]" になる。gh CLI の
+    # `gh pr view --json author` は "app/renovate" と表示するが、
+    # GitHub Actions が評価するのは event payload の生値なので
+    # "renovate[bot]" と比較する (app/renovate も受け皿として残す)。
+    if: >-
+      (github.event.pull_request.user.login == 'renovate[bot]' ||
+      github.event.pull_request.user.login == 'app/renovate') &&
+      startsWith(github.head_ref, 'renovate/')
+    runs-on: ubuntu-latest
+    name: Test
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@v32
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: cachix/cachix-action@v18
+        with:
+          name: cabin-build
+          skipPush: true
+      - name: Build
+        run: nix build

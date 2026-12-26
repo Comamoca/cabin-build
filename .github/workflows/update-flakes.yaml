@@ -1,0 +1,59 @@
+name: Update Nix Flakes
+
+# flake.lock を `nix flake update` で更新し、PR を作る。
+#
+# Mend がホストする Renovate には nix CLI が入っておらず、Renovate の
+# nix manager は flake.lock の更新に `nix flake update` を実行する必要が
+# あるため、flake.lock の更新はこの workflow で行う。
+#
+# 作った PR は GITHUB_TOKEN で作られるため pull_request イベントが発火せず、
+# チェックが走らない。ビルドと merge は workflow_run で起動する
+# "Update Nix Flakes Automerge" workflow が行う。
+on:
+  schedule:
+    - cron: "0 17 * * *" # 02:00 JST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Update flake.lock
+        id: update
+        run: |
+          set -euo pipefail
+          nix flake update
+          if git diff --quiet -- flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create or update pull request
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: update-flakes
+          delete-branch: true
+          commit-message: "chore: update flake.lock"
+          title: "chore: update flake.lock"
+          body: |
+            Automated `nix flake update`.
+
+            The build is verified by the "Update Nix Flakes Automerge" workflow
+            before this PR is merged.
